@@ -158,7 +158,7 @@ const commands = [
     .addChannelOption((o) => o.setName("channel").setDescription("روم الترحيب")
       .addChannelTypes(ChannelType.GuildText).setRequired(true))
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
-  new SlashCommandBuilder().setName("marvel-room").setDescription("Create Marvel English rooms")
+  new SlashCommandBuilder().setName("marvel-room").setDescription("Create Marvel English voice room")
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   new SlashCommandBuilder().setName("welcome-test").setDescription("تجربة رسالة الترحيب في هذا الروم")
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
@@ -652,38 +652,17 @@ async function handleCommand(interaction) {
     case "marvel-room": {
       if (!isAdmin(interaction)) return adminOnly(interaction);
       await interaction.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => null);
-      let category = guild.channels.cache.find(
-        (c) => c.type === ChannelType.GuildCategory && /marvel/i.test(c.name)
-      );
-      if (!category) {
-        category = await guild.channels.create({ name: "🎬 Marvel English", type: ChannelType.GuildCategory });
-      }
-      let chat = guild.channels.cache.find(
-        (c) => c.type === ChannelType.GuildText && c.name === "marvel-chat"
-      );
-      if (!chat) {
-        chat = await guild.channels.create({
-          name: "marvel-chat",
-          type: ChannelType.GuildText,
-          parent: category.id,
-          topic: "Marvel movies, series, heroes and theories — English only 🦸",
-        });
-        await chat.send(
-          "🦸 **Welcome to Marvel English!**\nTalk about Marvel movies, series, heroes and your favorite theories here. English only, please! 🎬"
-        ).catch(() => null);
-      }
       let voice = guild.channels.cache.find(
-        (c) => c.type === ChannelType.GuildVoice && c.name === "marvel-voice"
+        (c) => c.type === ChannelType.GuildVoice && /marvel/i.test(c.name)
       );
       if (!voice) {
         voice = await guild.channels.create({
-          name: "marvel-voice",
+          name: "🎬 Marvel English",
           type: ChannelType.GuildVoice,
-          parent: category.id,
           userLimit: 0,
         });
       }
-      return safeEditReply(interaction, `✅ Marvel rooms are ready: ${chat} and 🔊 marvel-voice`);
+      return safeEditReply(interaction, `✅ Marvel English voice room is ready: 🔊 ${voice.name}`);
     }
 
     case "welcome-test": {
