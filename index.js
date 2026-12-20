@@ -113,9 +113,9 @@ const QUIZ_QUESTIONS = [
 
 const commands = [
   // أوامر عامة
-  new SlashCommandBuilder().setName("ping").setDescription("اختبار اتصال بوت الملكي"),
+  new SlashCommandBuilder().setName("ping").setDescription("اختبار اتصال بوت"),
   new SlashCommandBuilder().setName("server").setDescription("معلومات السيرفر"),
-  new SlashCommandBuilder().setName("help").setDescription("عرض أوامر بوت الملكي"),
+  new SlashCommandBuilder().setName("help").setDescription("عرض أوامر بوت"),
 
   // بناء وإدارة الرومات
   new SlashCommandBuilder()
@@ -559,7 +559,7 @@ async function handleCommand(interaction) {
 
   switch (commandName) {
     case "ping":
-      return safeReply(interaction, `🏓 سرعة الملكي: ${interaction.client.ws.ping}ms`);
+      return safeReply(interaction, `🏓 سرعة بوت: ${interaction.client.ws.ping}ms`);
 
     case "server": {
       const embed = new EmbedBuilder()
@@ -584,7 +584,7 @@ async function handleCommand(interaction) {
         "`/role-add` إعطاء رتبة • `/role-remove` سحب رتبة",
       ];
       return safeReply(interaction, {
-        content: `👑 **أوامر بوت الملكي**\n${lines.join("\n")}`,
+        content: `👑 **أوامر بوت**\n${lines.join("\n")}`,
         flags: MessageFlags.Ephemeral,
       });
     }
@@ -713,7 +713,7 @@ async function handleCommand(interaction) {
       const lines = top.length
         ? top.map((u, i) => `**${i + 1}.** <@${u.id}> — مستوى ${u.level} (${u.xp} XP)`)
         : ["لا توجد نقاط بعد."];
-      return safeReply(interaction, `🏆 **متصدرون الملكي**\n${lines.join("\n")}`);
+      return safeReply(interaction, `🏆 **متصدرون بوت**\n${lines.join("\n")}`);
     }
 
     case "قرعة": {
@@ -786,7 +786,7 @@ async function handleCommand(interaction) {
 
     case "quiz": {
       const q = QUIZ_QUESTIONS[Math.floor(Math.random() * QUIZ_QUESTIONS.length)];
-      return safeReply(interaction, `🧠 **سؤال الملكي:** ${q[0]}\nاكتب إجابتك في الدردشة. (الإجابة: ||${q[1]}||)`);
+      return safeReply(interaction, `🧠 **سؤال بوت:** ${q[0]}\nاكتب إجابتك في الدردشة. (الإجابة: ||${q[1]}||)`);
     }
 
     case "موسيقى": {
@@ -836,7 +836,7 @@ async function handleCommand(interaction) {
       );
       const embed = new EmbedBuilder()
         .setColor(0xd4af37)
-        .setTitle("🎫 خدمة تذاكر الملكي")
+        .setTitle("🎫 خدمة تذاكر بوت")
         .setDescription("اضغط الزر أدناه لفتح تذكرة خاصة مع فريق الإدارة.");
       await interaction.channel.send({ embeds: [embed], components: [row] });
       return safeReply(interaction, {
@@ -860,7 +860,7 @@ async function handleCommand(interaction) {
       }
       const embed = new EmbedBuilder()
         .setColor(0xd4af37)
-        .setTitle("📢 إعلان الملكي")
+        .setTitle("📢 إعلان بوت")
         .setDescription(String(message).slice(0, 1800))
         .setTimestamp();
       await channel.send({ embeds: [embed] });
@@ -882,7 +882,7 @@ async function handleCommand(interaction) {
         .setColor(0xd4af37)
         .setTitle(`🎉 ${title}`)
         .setDescription(`${details}\n\n🕒 **الموعد:** ${time}`)
-        .setFooter({ text: "فعاليات الملكي" })
+        .setFooter({ text: "فعاليات بوت" })
         .setTimestamp();
       await interaction.channel.send({ embeds: [embed] });
       return safeReply(interaction, { content: "✅ تم نشر الفعالية.", flags: MessageFlags.Ephemeral });
@@ -1095,6 +1095,14 @@ function buildWelcome(member) {
 function registerHandlers(client) {
   client.once(Events.ClientReady, async (readyClient) => {
     console.log(`✅ تم تشغيل البوت: ${readyClient.user.tag}`);
+    if (readyClient.user.username !== "بوت") {
+      await readyClient.user.setUsername("بوت")
+        .then(() => console.log("✅ تم تغيير اسم البوت إلى: بوت"))
+        .catch((e) => console.error("⚠️ تعذر تغيير اسم البوت:", e?.message || e));
+    }
+    for (const guild of readyClient.guilds.cache.values()) {
+      await guild.members.me?.setNickname("بوت").catch(() => null);
+    }
     try {
       const rest = new REST({ version: "10" }).setToken(DISCORD_TOKEN);
       if (GUILD_ID) {
@@ -1160,7 +1168,7 @@ function registerHandlers(client) {
       if (nextLevel > user.level) {
         user.level = nextLevel;
         await message.channel
-          .send(`🎉 مبروك ${message.author}! وصلت للمستوى **${user.level}** في الملكي 👑`)
+          .send(`🎉 مبروك ${message.author}! وصلت للمستوى **${user.level}** في بوت 👑`)
           .catch(() => null);
       }
       saveData();
@@ -1173,7 +1181,7 @@ function registerHandlers(client) {
     try {
       if (!interaction.guild) {
         return safeReply(interaction, {
-          content: "❌ أوامر الملكي تعمل داخل السيرفر فقط.",
+          content: "❌ أوامر بوت تعمل داخل السيرفر فقط.",
           flags: MessageFlags.Ephemeral,
         });
       }
