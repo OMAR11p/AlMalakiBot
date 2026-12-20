@@ -158,7 +158,7 @@ const commands = [
     .addChannelOption((o) => o.setName("channel").setDescription("روم الترحيب")
       .addChannelTypes(ChannelType.GuildText).setRequired(true))
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
-  new SlashCommandBuilder().setName("marvel-room").setDescription("Create Marvel English voice room")
+  new SlashCommandBuilder().setName("marvel-room").setDescription("Create Marvel voice room")
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   new SlashCommandBuilder().setName("welcome-test").setDescription("تجربة رسالة الترحيب في هذا الروم")
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
@@ -657,12 +657,12 @@ async function handleCommand(interaction) {
       );
       if (!voice) {
         voice = await guild.channels.create({
-          name: "🎬 Marvel English",
+          name: "Marvel",
           type: ChannelType.GuildVoice,
           userLimit: 0,
         });
       }
-      return safeEditReply(interaction, `✅ Marvel English voice room is ready: 🔊 ${voice.name}`);
+      return safeEditReply(interaction, `✅ Marvel voice room is ready: 🔊 ${voice.name}`);
     }
 
     case "welcome-test": {
@@ -1132,7 +1132,7 @@ function registerHandlers(client) {
       );
       if (!marvel) {
         marvel = await guild.channels.create({
-          name: "🎬 Marvel English",
+          name: "Marvel",
           type: ChannelType.GuildVoice,
           userLimit: 0,
           parent: storyCategory?.id,
@@ -1140,11 +1140,16 @@ function registerHandlers(client) {
           console.error("⚠️ تعذر إنشاء روم Marvel:", e?.message || e);
           return null;
         });
-        if (marvel) console.log(`✅ تم إنشاء روم Marvel English في ${guild.name}`);
-      } else if (storyCategory && marvel.parentId !== storyCategory.id) {
+        if (marvel) console.log(`✅ تم إنشاء روم Marvel في ${guild.name}`);
+      } else {
+        if (marvel.name !== "Marvel") {
+          await marvel.setName("Marvel").catch(() => null);
+        }
+        if (storyCategory && marvel.parentId !== storyCategory.id) {
         await marvel.setParent(storyCategory.id)
-          .then(() => console.log("✅ تم نقل روم Marvel English عند تختيم وقصص"))
-          .catch((e) => console.error("⚠️ تعذر نقل روم Marvel:", e?.message || e));
+          .then(() => console.log("✅ تم نقل روم Marvel عند تختيم وقصص"))
+            .catch((e) => console.error("⚠️ تعذر نقل روم Marvel:", e?.message || e));
+        }
       }
     }
     try {
