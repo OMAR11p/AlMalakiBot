@@ -158,6 +158,7 @@ const commands = [
     .addChannelOption((o) => o.setName("channel").setDescription("روم الترحيب")
       .addChannelTypes(ChannelType.GuildText).setRequired(true))
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+  new SlashCommandBuilder().setName("قوانين").setDescription("عرض قوانين السيرفر"),
   new SlashCommandBuilder().setName("level").setDescription("عرض مستواك أو مستوى عضو")
     .addUserOption((o) => o.setName("member").setDescription("العضو").setRequired(false)),
   new SlashCommandBuilder().setName("leaderboard").setDescription("أفضل الأعضاء بالنقاط"),
@@ -568,7 +569,7 @@ async function handleCommand(interaction) {
       const lines = [
         "`/ping` اختبار البوت • `/server` معلومات السيرفر",
         "`/بناء-من-الصفر` بناء السيرفر • `/روم` إنشاء روم • `/روم-خاص` روم خاص",
-        "`/welcome-set` روم الترحيب • `/level` مستواك • `/leaderboard` المتصدرون",
+        "`/welcome-set` روم الترحيب • `/قوانين` قوانين السيرفر • `/level` مستواك • `/leaderboard` المتصدرون",
         "`/قرعة` • `/حجرة-ورقة-مقص` • `/فريق` • `/coinflip` • `/roll` • `/quiz`",
         "`/موسيقى` بطاقة جلسة موسيقى",
         "`/اسأل` ذكاء اصطناعي • منشن البوت أو اكتب في روم الذكاء الاصطناعي",
@@ -638,6 +639,34 @@ async function handleCommand(interaction) {
         content: `✅ تم تحديد روم الترحيب: ${channel}`,
         flags: MessageFlags.Ephemeral,
       });
+    }
+
+    case "قوانين": {
+      const embed = new EmbedBuilder()
+        .setColor(0xd4af37)
+        .setTitle(`📜 قوانين ${guild.name}`)
+        .setDescription(
+          [
+            "**1.** احترم الجميع، وممنوع السب والشتم والتنمر.",
+            "**2.** ممنوع الإعلانات والنشر لأي سيرفر أو منتج بدون إذن الإدارة.",
+            "**3.** ممنوع السبام وتكرار الرسائل أو المنشن بدون سبب.",
+            "**4.** ممنوع نشر أي محتوى مخالف أو غير لائق.",
+            "**5.** ممنوع مشاركة معلوماتك الشخصية أو معلومات غيرك.",
+            "**6.** التزم بموضوع كل روم، وحط كل رسالة في مكانها.",
+            "**7.** ممنوع الغش أو استغلال الثغرات في الألعاب والفعاليات.",
+            "**8.** إذا واجهتك مشكلة، افتح تذكرة ولا تحلها بنفسك مع الأعضاء.",
+            "**9.** قرارات الإدارة نهائية، والاعتراض يكون بالتذاكر بهدوء.",
+            "",
+            "⚠️ مخالفة القوانين ممكن تعرضك للإسكات أو الطرد أو الحظر حسب المخالفة.",
+          ].join("\n")
+        )
+        .setFooter({ text: "بوت • وجودك في السيرفر يعني موافقتك على القوانين" })
+        .setTimestamp();
+      if (isAdmin(interaction)) {
+        await interaction.channel.send({ embeds: [embed] }).catch(() => null);
+        return safeReply(interaction, { content: "✅ نزلت القوانين في هذا الروم.", flags: MessageFlags.Ephemeral });
+      }
+      return safeReply(interaction, { embeds: [embed], flags: MessageFlags.Ephemeral });
     }
 
     case "level": {
