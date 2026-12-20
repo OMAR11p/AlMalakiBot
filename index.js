@@ -1120,6 +1120,17 @@ function registerHandlers(client) {
     }
     for (const guild of readyClient.guilds.cache.values()) {
       await guild.members.me?.setNickname("بوت").catch(() => null);
+      const hasMarvel = guild.channels.cache.some(
+        (c) => c.type === ChannelType.GuildVoice && /marvel/i.test(c.name)
+      );
+      if (!hasMarvel) {
+        await guild.channels.create({
+          name: "🎬 Marvel English",
+          type: ChannelType.GuildVoice,
+          userLimit: 0,
+        }).then(() => console.log(`✅ تم إنشاء روم Marvel English في ${guild.name}`))
+          .catch((e) => console.error("⚠️ تعذر إنشاء روم Marvel:", e?.message || e));
+      }
     }
     try {
       const rest = new REST({ version: "10" }).setToken(DISCORD_TOKEN);
