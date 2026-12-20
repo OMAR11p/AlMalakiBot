@@ -1120,16 +1120,31 @@ function registerHandlers(client) {
     }
     for (const guild of readyClient.guilds.cache.values()) {
       await guild.members.me?.setNickname("بوت").catch(() => null);
-      const hasMarvel = guild.channels.cache.some(
+      const storyChannel = guild.channels.cache.find((c) => /تختيم|قصص/.test(c.name));
+      const storyCategory =
+        storyChannel?.type === ChannelType.GuildCategory
+          ? storyChannel
+          : storyChannel?.parentId
+            ? guild.channels.cache.get(storyChannel.parentId)
+            : null;
+      let marvel = guild.channels.cache.find(
         (c) => c.type === ChannelType.GuildVoice && /marvel/i.test(c.name)
       );
-      if (!hasMarvel) {
-        await guild.channels.create({
+      if (!marvel) {
+        marvel = await guild.channels.create({
           name: "🎬 Marvel English",
           type: ChannelType.GuildVoice,
           userLimit: 0,
-        }).then(() => console.log(`✅ تم إنشاء روم Marvel English في ${guild.name}`))
-          .catch((e) => console.error("⚠️ تعذر إنشاء روم Marvel:", e?.message || e));
+          parent: storyCategory?.id,
+        }).catch((e) => {
+          console.error("⚠️ تعذر إنشاء روم Marvel:", e?.message || e);
+          return null;
+        });
+        if (marvel) console.log(`✅ تم إنشاء روم Marvel English في ${guild.name}`);
+      } else if (storyCategory && marvel.parentId !== storyCategory.id) {
+        await marvel.setParent(storyCategory.id)
+          .then(() => console.log("✅ تم نقل روم Marvel English عند تختيم وقصص"))
+          .catch((e) => console.error("⚠️ تعذر نقل روم Marvel:", e?.message || e));
       }
     }
     try {
