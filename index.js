@@ -158,6 +158,8 @@ const commands = [
     .addChannelOption((o) => o.setName("channel").setDescription("روم الترحيب")
       .addChannelTypes(ChannelType.GuildText).setRequired(true))
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+  new SlashCommandBuilder().setName("welcome-test").setDescription("تجربة رسالة الترحيب في هذا الروم")
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   new SlashCommandBuilder().setName("فتح-الرومات").setDescription("إلغاء حد عدد الأشخاص في كل الرومات الصوتية")
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   new SlashCommandBuilder().setName("قوانين").setDescription("عرض قوانين السيرفر"),
@@ -645,6 +647,22 @@ async function handleCommand(interaction) {
       });
     }
 
+    case "welcome-test": {
+      if (!isAdmin(interaction)) return adminOnly(interaction);
+      const member = interaction.member;
+      const embed = new EmbedBuilder()
+        .setColor(0xd4af37)
+        .setTitle(`👑 حيّاك الله في ${guild.name}`)
+        .setDescription(
+          `يا هلا ومرحبا ${member}! 🎉\nنورت السيرفر، وصرت العضو رقم **${guild.memberCount}** عندنا.\n\n🤖 جرّب تسأل بوت بأمر \`/اسأل\`\n\nنتمنى لك وقتًا ممتعًا معنا ✨`
+        )
+        .setThumbnail(interaction.user.displayAvatarURL())
+        .setFooter({ text: "بوت • أهلًا بك بيننا" })
+        .setTimestamp();
+      await interaction.channel.send({ content: `🎉 أهلًا وسهلًا ${member}!`, embeds: [embed] }).catch(() => null);
+      return safeReply(interaction, { content: "✅ هذي تجربة رسالة الترحيب.", flags: MessageFlags.Ephemeral });
+    }
+
     case "فتح-الرومات": {
       if (!isAdmin(interaction)) return adminOnly(interaction);
       await interaction.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => null);
@@ -1042,8 +1060,14 @@ function registerHandlers(client) {
     try {
       const config = guildData(member.guild.id);
       const channelId = config.welcomeChannelId || member.guild.systemChannelId;
-      if (!channelId) return;
-      const channel = await member.guild.channels.fetch(channelId).catch(() => null);
+      let channel = channelId
+        ? await member.guild.channels.fetch(channelId).catch(() => null)
+        : null;
+      if (!channel || !channel.isTextBased() || !botCanSend(channel, member.guild)) {
+        channel = member.guild.channels.cache.find(
+          (c) => c.type === ChannelType.GuildText && botCanSend(c, member.guild)
+        );
+      }
       if (!channel || !channel.isTextBased() || !botCanSend(channel, member.guild)) return;
       const rules = member.guild.channels.cache.find(
         (c) => c.type === ChannelType.GuildText && /قوانين|rules/i.test(c.name)
