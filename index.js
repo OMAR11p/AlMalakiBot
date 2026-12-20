@@ -1162,8 +1162,14 @@ async function fetchPrayerTimes() {
   prayerCache = { date: today, timings };
   return timings;
 }
+function format12(time) {
+  const [h, m] = String(time).slice(0, 5).split(":").map(Number);
+  const period = h < 12 ? "ص" : "م";
+  const hour = h % 12 === 0 ? 12 : h % 12;
+  return `${hour}:${String(m).padStart(2, "0")} ${period}`;
+}
 function prayerEmbed(timings) {
-  const lines = PRAYERS.map(([key, name, emoji]) => `${emoji} **${name}:** ${String(timings[key]).slice(0, 5)}`);
+  const lines = PRAYERS.map(([key, name, emoji]) => `${emoji} **${name}:** ${format12(timings[key])}`);
   return new EmbedBuilder()
     .setColor(0x1f8a70)
     .setTitle("🕌 مواقيت الصلاة اليوم - جيزان")
@@ -1175,7 +1181,7 @@ function prayerReminderPayload(name, emoji, time) {
   const embed = new EmbedBuilder()
     .setColor(0x1f8a70)
     .setTitle(`${emoji} حان الآن وقت صلاة ${name}`)
-    .setDescription(`🕌 أذان ${name} في جيزان الساعة **${time}**\n\nحي على الصلاة، حي على الفلاح 🤲`)
+    .setDescription(`🕌 أذان ${name} في جيزان الساعة **${format12(time)}**\n\nحي على الصلاة، حي على الفلاح 🤲`)
     .setFooter({ text: "بوت • تذكير الصلاة" })
     .setTimestamp();
   return { content: "@everyone", embeds: [embed], allowedMentions: { parse: ["everyone"] } };
