@@ -657,7 +657,7 @@ async function handleCommand(interaction) {
       );
       if (!voice) {
         voice = await guild.channels.create({
-          name: "Marvel",
+          name: "MARVEL",
           type: ChannelType.GuildVoice,
           userLimit: 0,
         });
@@ -1132,7 +1132,7 @@ function registerHandlers(client) {
       );
       if (!marvel) {
         marvel = await guild.channels.create({
-          name: "Marvel",
+          name: "MARVEL",
           type: ChannelType.GuildVoice,
           userLimit: 0,
           parent: storyCategory?.id,
@@ -1142,8 +1142,8 @@ function registerHandlers(client) {
         });
         if (marvel) console.log(`✅ تم إنشاء روم Marvel في ${guild.name}`);
       } else {
-        if (marvel.name !== "Marvel") {
-          await marvel.setName("Marvel").catch(() => null);
+        if (marvel.name !== "MARVEL") {
+          await marvel.setName("MARVEL").catch(() => null);
         }
         if (storyCategory && marvel.parentId !== storyCategory.id) {
         await marvel.setParent(storyCategory.id)
