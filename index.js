@@ -165,6 +165,9 @@ const commands = [
   new SlashCommandBuilder().setName("فتح-الرومات").setDescription("إلغاء حد عدد الأشخاص في كل الرومات الصوتية")
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   new SlashCommandBuilder().setName("قوانين").setDescription("عرض قوانين السيرفر"),
+  new SlashCommandBuilder().setName("صلاة").setDescription("مواقيت الصلاة اليوم في جيزان"),
+  new SlashCommandBuilder().setName("prayer-test").setDescription("تجربة تذكير الصلاة في هذا الروم")
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   new SlashCommandBuilder().setName("level").setDescription("عرض مستواك أو مستوى عضو")
     .addUserOption((o) => o.setName("member").setDescription("العضو").setRequired(false)),
   new SlashCommandBuilder().setName("leaderboard").setDescription("أفضل الأعضاء بالنقاط"),
@@ -716,6 +719,23 @@ async function handleCommand(interaction) {
       return safeReply(interaction, { embeds: [embed], flags: MessageFlags.Ephemeral });
     }
 
+
+    case "صلاة": {
+      await interaction.deferReply().catch(() => null);
+      try {
+        const timings = await fetchPrayerTimes();
+        return safeEditReply(interaction, { embeds: [prayerEmbed(timings)] });
+      } catch {
+        return safeEditReply(interaction, "⚠️ ما قدرت أجيب مواقيت الصلاة الحين، جرب بعد شوي.");
+      }
+    }
+
+    case "prayer-test": {
+      if (!isAdmin(interaction)) return adminOnly(interaction);
+      await interaction.channel.send(prayerReminderPayload("الظهر", "☀️", "12:00")).catch(() => null);
+      return safeReply(interaction, { content: "✅ هذي تجربة تذكير الصلاة.", flags: MessageFlags.Ephemeral });
+    }
+
     case "level": {
       const target = interaction.options.getUser("member") || interaction.user;
       const data = userData(guild.id, target.id);
@@ -1110,6 +1130,94 @@ function buildWelcome(member) {
   return payload;
 }
 
+
+// ===== تذكير الصلاة - جيزان =====
+const PRAYER_CITY = process.env.PRAYER_CITY || "Jazan";
+const PRAYER_COUNTRY = process.env.PRAYER_COUNTRY || "SA";
+const PRAYERS = [
+  ["Fajr", "الفجر", "🌅"],
+  ["Dhuhr", "الظهر", "☀️"],
+  ["Asr", "العصر", "🌤️"],
+  ["Maghrib", "المغرب", "🌇"],
+  ["Isha", "العشاء", "🌙"],
+];
+let prayerCache = { date: null, timings: null };
+const sentPrayers = new Set();
+
+function riyadhNow() {
+  return new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Riyadh" }));
+}
+function dateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+async function fetchPrayerTimes() {
+  const today = dateKey(riyadhNow());
+  if (prayerCache.date === today && prayerCache.timings) return prayerCache.timings;
+  const url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(PRAYER_CITY)}&country=${encodeURIComponent(PRAYER_COUNTRY)}&method=4`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Aladhan ${res.status}`);
+  const json = await res.json();
+  const timings = json?.data?.timings;
+  if (!timings) throw new Error("لا توجد مواقيت");
+  prayerCache = { date: today, timings };
+  return timings;
+}
+function prayerEmbed(timings) {
+  const lines = PRAYERS.map(([key, name, emoji]) => `${emoji} **${name}:** ${String(timings[key]).slice(0, 5)}`);
+  return new EmbedBuilder()
+    .setColor(0x1f8a70)
+    .setTitle("🕌 مواقيت الصلاة اليوم - جيزان")
+    .setDescription(lines.join("\n"))
+    .setFooter({ text: "بوت • تقويم أم القرى" })
+    .setTimestamp();
+}
+function prayerReminderPayload(name, emoji, time) {
+  const embed = new EmbedBuilder()
+    .setColor(0x1f8a70)
+    .setTitle(`${emoji} حان الآن وقت صلاة ${name}`)
+    .setDescription(`🕌 أذان ${name} في جيزان الساعة **${time}**\n\nحي على الصلاة، حي على الفلاح 🤲`)
+    .setFooter({ text: "بوت • تذكير الصلاة" })
+    .setTimestamp();
+  return { content: "@everyone", embeds: [embed], allowedMentions: { parse: ["everyone"] } };
+}
+async function prayerChannel(guild) {
+  let channel = guild.channels.cache.find(
+    (c) => c.type === ChannelType.GuildText && /صلاة|prayer/i.test(c.name) && botCanSend(c, guild)
+  );
+  if (!channel) {
+    channel = await guild.channels.create({ name: "🕌-الصلاة", type: ChannelType.GuildText })
+      .catch((e) => { console.error("⚠️ تعذر إنشاء روم الصلاة:", e?.message || e); return null; });
+    if (channel) console.log(`✅ تم إنشاء روم الصلاة في ${guild.name}`);
+  }
+  return channel;
+}
+async function checkPrayerReminders(client) {
+  try {
+    const timings = await fetchPrayerTimes();
+    const now = riyadhNow();
+    const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    for (const [key, name, emoji] of PRAYERS) {
+      const time = String(timings[key]).slice(0, 5);
+      const id = `${dateKey(now)}:${key}`;
+      if (time === hhmm && !sentPrayers.has(id)) {
+        sentPrayers.add(id);
+        for (const guild of client.guilds.cache.values()) {
+          const channel = await prayerChannel(guild);
+          if (channel) await channel.send(prayerReminderPayload(name, emoji, time)).catch(() => null);
+        }
+        console.log(`🕌 تم إرسال تذكير صلاة ${name} ${time}`);
+      }
+    }
+  } catch (error) {
+    console.error("⚠️ خطأ في تذكير الصلاة:", error?.message || error);
+  }
+}
+function startPrayerReminders(client) {
+  checkPrayerReminders(client);
+  setInterval(() => checkPrayerReminders(client), 30 * 1000);
+  console.log("🕌 تذكير الصلاة شغال - جيزان");
+}
+
 function registerHandlers(client) {
   client.once(Events.ClientReady, async (readyClient) => {
     console.log(`✅ تم تشغيل البوت: ${readyClient.user.tag}`);
@@ -1152,6 +1260,10 @@ function registerHandlers(client) {
         }
       }
     }
+    for (const guild of readyClient.guilds.cache.values()) {
+      await prayerChannel(guild).catch(() => null);
+    }
+    startPrayerReminders(readyClient);
     try {
       const rest = new REST({ version: "10" }).setToken(DISCORD_TOKEN);
       if (GUILD_ID) {
