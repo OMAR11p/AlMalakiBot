@@ -649,17 +649,12 @@ async function handleCommand(interaction) {
 
     case "welcome-test": {
       if (!isAdmin(interaction)) return adminOnly(interaction);
-      const member = interaction.member;
-      const embed = new EmbedBuilder()
-        .setColor(0xd4af37)
-        .setTitle(`👑 حيّاك الله في ${guild.name}`)
-        .setDescription(
-          `يا هلا ومرحبا ${member}! 🎉\nنورت السيرفر، وصرت العضو رقم **${guild.memberCount}** عندنا.\n\n🤖 جرّب تسأل بوت بأمر \`/اسأل\`\n\nنتمنى لك وقتًا ممتعًا معنا ✨`
-        )
-        .setThumbnail(interaction.user.displayAvatarURL())
-        .setFooter({ text: "بوت • أهلًا بك بيننا" })
-        .setTimestamp();
-      await interaction.channel.send({ content: `🎉 أهلًا وسهلًا ${member}!`, embeds: [embed] }).catch(() => null);
+      const sent = await interaction.channel.send(buildWelcome(interaction.member)).catch(() => null);
+      if (sent) {
+        for (const emoji of ["🎉", "👑", "❤️"]) {
+          await sent.react(emoji).catch(() => null);
+        }
+      }
       return safeReply(interaction, { content: "✅ هذي تجربة رسالة الترحيب.", flags: MessageFlags.Ephemeral });
     }
 
@@ -1039,6 +1034,64 @@ async function askAI(guildId, channelId, userId, prompt) {
   }
 }
 
+function buildWelcome(member) {
+  const guild = member.guild;
+  const phrases = [
+    "نورتنا بقدومك، والسيرفر صار أحلى بوجودك ✨",
+    "يا مرحبا باللي جانا، مكانك محفوظ بيننا 👑",
+    "أهلًا بالوجه الجديد، جهّز نفسك للوناسة 🎮",
+    "حيّاك الله، من اليوم أنت واحد من الشباب 🤝",
+  ];
+  const phrase = phrases[Math.floor(Math.random() * phrases.length)];
+  const rules = guild.channels.cache.find(
+    (c) => c.type === ChannelType.GuildText && /قوانين|rules/i.test(c.name)
+  );
+  const general = guild.channels.cache.find(
+    (c) => c.type === ChannelType.GuildText && /عام|general|شات|دردشة/i.test(c.name)
+  );
+  const tips = [];
+  if (rules) tips.push(`📜 مر على القوانين في ${rules}`);
+  if (general) tips.push(`💬 عرّف بنفسك وسلّم على الشباب في ${general}`);
+  tips.push("🤖 جرّب تسأل بوت بأمر `/اسأل`");
+  const avatar = member.user.displayAvatarURL({ size: 512 });
+  const embed = new EmbedBuilder()
+    .setColor(0xd4af37)
+    .setAuthor({ name: member.user.username, iconURL: avatar })
+    .setTitle(`🎉👑 حيّاك الله في ${guild.name} 👑🎉`)
+    .setDescription(
+      `✨🎊 يا هلا ومرحبا ${member}! 🎊✨\n\n${phrase}\n\n${tips.join("\n")}\n\nنتمنى لك وقتًا ممتعًا معنا ❤️`
+    )
+    .setThumbnail(avatar)
+    .setImage(avatar)
+    .addFields(
+      { name: "👤 العضو", value: `${member}`, inline: true },
+      { name: "🔢 رقم العضو", value: `${guild.memberCount}`, inline: true },
+      { name: "📅 انضم", value: `<t:${Math.floor(Date.now() / 1000)}:R>`, inline: true }
+    )
+    .setFooter({ text: "بوت • أهلًا بك بيننا 👑" })
+    .setTimestamp();
+  const buttons = [];
+  if (rules) {
+    buttons.push(
+      new ButtonBuilder()
+        .setLabel("📜 القوانين")
+        .setStyle(ButtonStyle.Link)
+        .setURL(`https://discord.com/channels/${guild.id}/${rules.id}`)
+    );
+  }
+  if (general) {
+    buttons.push(
+      new ButtonBuilder()
+        .setLabel("💬 الشات العام")
+        .setStyle(ButtonStyle.Link)
+        .setURL(`https://discord.com/channels/${guild.id}/${general.id}`)
+    );
+  }
+  const payload = { content: `🎉👑 أهلًا وسهلًا ${member}! نورت السيرفر ✨`, embeds: [embed] };
+  if (buttons.length) payload.components = [new ActionRowBuilder().addComponents(buttons)];
+  return payload;
+}
+
 function registerHandlers(client) {
   client.once(Events.ClientReady, async (readyClient) => {
     console.log(`✅ تم تشغيل البوت: ${readyClient.user.tag}`);
@@ -1076,26 +1129,10 @@ function registerHandlers(client) {
           );
       }
       if (!channel || !channel.isTextBased() || !botCanSend(channel, member.guild)) return;
-      const rules = member.guild.channels.cache.find(
-        (c) => c.type === ChannelType.GuildText && /قوانين|rules/i.test(c.name)
-      );
-      const general = member.guild.channels.cache.find(
-        (c) => c.type === ChannelType.GuildText && /عام|general|شات|دردشة/i.test(c.name)
-      );
-      const tips = [];
-      if (rules) tips.push(`📜 مر على القوانين في ${rules}`);
-      if (general) tips.push(`💬 عرّف بنفسك وسلّم على الشباب في ${general}`);
-      tips.push("🤖 جرّب تسأل بوت بأمر `/اسأل`");
-      const embed = new EmbedBuilder()
-        .setColor(0xd4af37)
-        .setTitle(`👑 حيّاك الله في ${member.guild.name}`)
-        .setDescription(
-          `يا هلا ومرحبا ${member}! 🎉\nنورت السيرفر، وصرت العضو رقم **${member.guild.memberCount}** عندنا.\n\n${tips.join("\n")}\n\nنتمنى لك وقتًا ممتعًا معنا ✨`
-        )
-        .setThumbnail(member.user.displayAvatarURL())
-        .setFooter({ text: "بوت • أهلًا بك بيننا" })
-        .setTimestamp();
-      await channel.send({ content: `🎉 أهلًا وسهلًا ${member}!`, embeds: [embed] });
+      const sent = await channel.send(buildWelcome(member));
+      for (const emoji of ["🎉", "👑", "❤️"]) {
+        await sent.react(emoji).catch(() => null);
+      }
     } catch (error) {
       console.error("⚠️ خطأ في رسالة الترحيب:", error?.message || error);
     }
