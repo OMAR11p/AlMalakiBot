@@ -1064,9 +1064,16 @@ function registerHandlers(client) {
         ? await member.guild.channels.fetch(channelId).catch(() => null)
         : null;
       if (!channel || !channel.isTextBased() || !botCanSend(channel, member.guild)) {
-        channel = member.guild.channels.cache.find(
-          (c) => c.type === ChannelType.GuildText && botCanSend(c, member.guild)
-        );
+        channel =
+          member.guild.channels.cache.find(
+            (c) =>
+              c.type === ChannelType.GuildText &&
+              /ترحيب|welcome/i.test(c.name) &&
+              botCanSend(c, member.guild)
+          ) ||
+          member.guild.channels.cache.find(
+            (c) => c.type === ChannelType.GuildText && botCanSend(c, member.guild)
+          );
       }
       if (!channel || !channel.isTextBased() || !botCanSend(channel, member.guild)) return;
       const rules = member.guild.channels.cache.find(
