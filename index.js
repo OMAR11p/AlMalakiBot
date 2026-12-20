@@ -158,6 +158,8 @@ const commands = [
     .addChannelOption((o) => o.setName("channel").setDescription("روم الترحيب")
       .addChannelTypes(ChannelType.GuildText).setRequired(true))
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+  new SlashCommandBuilder().setName("فتح-الرومات").setDescription("إلغاء حد عدد الأشخاص في كل الرومات الصوتية")
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   new SlashCommandBuilder().setName("قوانين").setDescription("عرض قوانين السيرفر"),
   new SlashCommandBuilder().setName("level").setDescription("عرض مستواك أو مستوى عضو")
     .addUserOption((o) => o.setName("member").setDescription("العضو").setRequired(false)),
@@ -353,11 +355,11 @@ async function buildGuildFromScratch(guild, botMember) {
     await guild.channels.create({ name: n, type: ChannelType.GuildText, parent: gamesCat.id });
   }
   for (const v of [
-    { name: "سكواد-1", userLimit: 4 },
-    { name: "سكواد-2", userLimit: 4 },
-    { name: "سكواد-3", userLimit: 4 },
-    { name: "تعاوني-صوتي", userLimit: 8 },
-    { name: "تختيم-صوتي", userLimit: 6 },
+    { name: "سكواد-1", userLimit: 0 },
+    { name: "سكواد-2", userLimit: 0 },
+    { name: "سكواد-3", userLimit: 0 },
+    { name: "تعاوني-صوتي", userLimit: 0 },
+    { name: "تختيم-صوتي", userLimit: 0 },
   ]) {
     await guild.channels.create({
       name: v.name,
@@ -415,6 +417,7 @@ async function createPrivateRoom(guild, name, roleId, kind) {
   return guild.channels.create({
     name,
     type: isVoice ? ChannelType.GuildVoice : ChannelType.GuildText,
+    userLimit: 0,
     permissionOverwrites: [
       { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
       {
@@ -611,6 +614,7 @@ async function handleCommand(interaction) {
       const channel = await guild.channels.create({
         name,
         type: kind === "voice" ? ChannelType.GuildVoice : ChannelType.GuildText,
+        userLimit: 0,
         parent: parent?.id,
       });
       return safeReply(interaction, {
@@ -639,6 +643,18 @@ async function handleCommand(interaction) {
         content: `✅ تم تحديد روم الترحيب: ${channel}`,
         flags: MessageFlags.Ephemeral,
       });
+    }
+
+    case "فتح-الرومات": {
+      if (!isAdmin(interaction)) return adminOnly(interaction);
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => null);
+      let opened = 0;
+      for (const channel of guild.channels.cache.values()) {
+        if (channel.type === ChannelType.GuildVoice && channel.userLimit !== 0) {
+          await channel.setUserLimit(0).then(() => opened++).catch(() => null);
+        }
+      }
+      return safeEditReply(interaction, `✅ فتحت حد العدد في ${opened} روم صوتي، والحين يقدر يخش أي عدد في نفس الروم.`);
     }
 
     case "قوانين": {
