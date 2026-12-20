@@ -1000,14 +1000,26 @@ function registerHandlers(client) {
       if (!channelId) return;
       const channel = await member.guild.channels.fetch(channelId).catch(() => null);
       if (!channel || !channel.isTextBased() || !botCanSend(channel, member.guild)) return;
+      const rules = member.guild.channels.cache.find(
+        (c) => c.type === ChannelType.GuildText && /قوانين|rules/i.test(c.name)
+      );
+      const general = member.guild.channels.cache.find(
+        (c) => c.type === ChannelType.GuildText && /عام|general|شات|دردشة/i.test(c.name)
+      );
+      const tips = [];
+      if (rules) tips.push(`📜 مر على القوانين في ${rules}`);
+      if (general) tips.push(`💬 عرّف بنفسك وسلّم على الشباب في ${general}`);
+      tips.push("🤖 جرّب تسأل بوت بأمر `/اسأل`");
       const embed = new EmbedBuilder()
         .setColor(0xd4af37)
-        .setTitle("👑 حيّاك الله في سيرفر الملكي")
-        .setDescription(`يا هلا ومرحبا ${member}!\nنورت سيرفرنا، نتمنى لك وقتًا ممتعًا ✨`)
+        .setTitle(`👑 حيّاك الله في ${member.guild.name}`)
+        .setDescription(
+          `يا هلا ومرحبا ${member}! 🎉\nنورت السيرفر، وصرت العضو رقم **${member.guild.memberCount}** عندنا.\n\n${tips.join("\n")}\n\nنتمنى لك وقتًا ممتعًا معنا ✨`
+        )
         .setThumbnail(member.user.displayAvatarURL())
-        .setFooter({ text: "الملكي • أهلًا بك بيننا" })
+        .setFooter({ text: "بوت • أهلًا بك بيننا" })
         .setTimestamp();
-      await channel.send({ embeds: [embed] });
+      await channel.send({ content: `🎉 أهلًا وسهلًا ${member}!`, embeds: [embed] });
     } catch (error) {
       console.error("⚠️ خطأ في رسالة الترحيب:", error?.message || error);
     }
