@@ -1267,7 +1267,7 @@ async function applyBoostAssets(guild) {
   try {
     const existing = await guild.stickers.fetch();
     if (![...existing.values()].some((s) => s.name === "welcome")) {
-      await guild.stickers.create({ file: BOOST_ASSETS.sticker_welcome, name: "welcome", tags: "👋", description: "ترحيب" }).then(() => stickers++);
+      await guild.stickers.create({ file: Buffer.from(BOOST_ASSETS.sticker_welcome.split(",")[1], "base64"), name: "welcome", tags: "👋", description: "ترحيب" }).then(() => stickers++);
     }
   } catch (e) { console.error("⚠️ ملصق", e?.message || e); }
   console.log(`🎨 بوست ${guild.name}: أيقونات ${roles}، إيموجيات ${emojis}، ملصقات ${stickers}`);
