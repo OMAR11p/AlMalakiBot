@@ -1224,6 +1224,22 @@ function startPrayerReminders(client) {
   console.log("🕌 تذكير الصلاة شغال - جيزان");
 }
 
+// يرفع جودة الصوت في كل الرومات الصوتية لأعلى حد يدعمه مستوى بوست السيرفر.
+async function applyBoostVoiceQuality(guild) {
+  const tierBitrate = { 0: 96000, 1: 128000, 2: 256000, 3: 384000 };
+  const maxBitrate = tierBitrate[guild.premiumTier] ?? 96000;
+  let updated = 0;
+  for (const channel of guild.channels.cache.values()) {
+    if (channel.type !== ChannelType.GuildVoice) continue;
+    if (channel.bitrate >= maxBitrate) continue;
+    await channel.setBitrate(maxBitrate)
+      .then(() => updated++)
+      .catch(() => null);
+  }
+  console.log(`🔊 جودة الصوت في ${guild.name}: مستوى بوست ${guild.premiumTier}، حد ${maxBitrate / 1000}kbps، رُفعت في ${updated} روم`);
+  return updated;
+}
+
 function registerHandlers(client) {
   client.once(Events.ClientReady, async (readyClient) => {
     console.log(`✅ تم تشغيل البوت: ${readyClient.user.tag}`);
@@ -1268,6 +1284,7 @@ function registerHandlers(client) {
     }
     for (const guild of readyClient.guilds.cache.values()) {
       await prayerChannel(guild).catch(() => null);
+      await applyBoostVoiceQuality(guild).catch(() => null);
     }
     startPrayerReminders(readyClient);
     try {
